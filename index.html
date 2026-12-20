@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c1917" />
+  <meta name="description" content="A daily two-minute impromptu speaking coach." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <title>Two-Minute Word — Daily Impromptu Speaking Coach</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+          },
+          colors: {
+            paper: '#FAF8F5',
+            ink: '#1C1917',
+            muted: '#57534E',
+            accent: '#B45309',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Subtle pulse animation for active microphone indicator */
+    @keyframes micPulse {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.18); opacity: 0.35; }
+    }
+    .mic-pulse-ring {
+      animation: micPulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Smooth audio bar animation when speaking */
+    @keyframes waveBar {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .wave-bar {
+      animation: waveBar 0.9s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    /* Circular timer progress transition */
+    .timer-ring-circle {
+      transition: stroke-dashoffset 0.35s linear, stroke 0.35s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink font-sans antialiased min-h-screen flex flex-col selection:bg-amber-200/70 selection:text-ink">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-stone-900 text-amber-50 flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl font-semibold tracking-tight leading-none text-stone-900">Two-Minute Word</h1>
+          <p class="text-[11px] text-stone-500 font-medium tracking-wide uppercase mt-0.5 hidden sm:block">Daily Impromptu Speaking Coach</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Streak, Reminder, History -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Streak Pill -->
+        <div id="streak-badge" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-900 text-xs font-semibold" title="Consecutive speaking days">
+          <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clip-rule="evenodd" />
+          </svg>
+          <span id="streak-count">0</span><span class="hidden sm:inline">day streak</span>
+        </div>
+
+        <!-- 8:00 AM Reminder Toggle -->
+        <button id="reminder-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium transition cursor-pointer" title="Toggle daily 8:00 AM browser reminder">
+          <svg id="reminder-icon" class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+          </svg>
+          <span id="reminder-label" class="hidden md:inline">8 AM Alert</span>
+        </button>
+
+        <!-- History Button -->
+        <button id="history-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium transition cursor-pointer">
+          <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>History</span>
+          <span id="history-count" class="bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded-full text-[10px] font-semibold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-6">
+
+    <!-- Daily Word Card -->
+    <section id="word-card" class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-8 relative overflow-hidden">
+      <!-- Top Meta Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-2">
+          <span id="word-mode-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-900 text-white text-[11px] font-semibold tracking-wide uppercase">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            Today's 8:00 AM Word
+          </span>
+          <span id="word-date-label" class="text-xs text-stone-500 font-medium"></span>
+        </div>
+
+        <!-- Countdown to next 8:00 AM -->
+        <div class="flex items-center gap-1.5 text-xs text-stone-500 bg-stone-50 border border-stone-200/70 px-3 py-1.5 rounded-full">
+          <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+          <span>Next word in</span>
+          <span id="next-word-countdown" class="font-mono font-semibold text-stone-800">--:--:--</span>
+        </div>
+      </div>
+
+      <!-- Word Display -->
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="daily-word" class="font-serif text-4xl sm:text-5xl font-semibold text-stone-900 tracking-tight">Loading...</h2>
+          <span id="word-pos" class="text-sm font-medium italic text-amber-700"></span>
+          <span id="word-phonetic" class="text-sm font-mono text-stone-400"></span>
+        </div>
+        <p id="word-definition" class="text-base sm:text-lg text-stone-600 leading-relaxed max-w-2xl"></p>
+      </div>
+
+      <!-- Optional Thought-Starter Prompts -->
+      <div class="mt-6 pt-5 border-t border-stone-100">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-stone-400">Thought-Starters (Optional)</span>
+          <div class="flex items-center gap-2">
+            <button id="back-to-daily-btn" type="button" class="hidden text-xs font-medium text-amber-700 hover:text-amber-800 underline underline-offset-2 cursor-pointer">
+              Return to Today's Word
+            </button>
+            <button id="bonus-word-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200/80 text-stone-700 text-xs font-medium transition cursor-pointer">
+              <svg id="bonus-spinner" class="hidden w-3.5 h-3.5 animate-spin text-stone-600" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              </svg>
+              <svg id="bonus-icon" class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+              </svg>
+              <span>Bonus Practice Word</span>
+            </button>
+          </div>
+        </div>
+        <ul id="word-prompts" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm text-stone-600"></ul>
+      </div>
+    </section>
+
+    <!-- VIEW 1 & 2: Two-Minute Speaking Studio -->
+    <section id="studio-section" class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-8">
+      <!-- Browser Speech Support Banner (shown if unsupported or mic denied) -->
+      <div id="speech-fallback-banner" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-900 text-sm flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+        </svg>
+        <div>
+          <p class="font-semibold">Voice transcription unavailable</p>
+          <p id="speech-fallback-reason" class="text-amber-800/90 mt-0.5 text-xs sm:text-sm">Your browser doesn't support live speech recognition or microphone access was denied. You can still use the 2-minute timer and type or paste your speech below to get an AI critique.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+        <!-- Left: Circular Timer & Controls -->
+        <div class="md:col-span-5 flex flex-col items-center justify-center">
+          <div class="relative w-52 h-52 flex items-center justify-center">
+            <!-- Mic Active Outer Pulse -->
+            <div id="mic-pulse-bg" class="hidden absolute inset-3 rounded-full bg-amber-100/70 mic-pulse-ring"></div>
+
+            <!-- SVG Progress Ring -->
+            <svg class="w-52 h-52 relative z-10" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#F5F5F4" stroke-width="10" />
+              <circle id="timer-progress-circle" class="timer-ring-circle" cx="100" cy="100" r="88" fill="none" stroke="#1C1917" stroke-width="10" stroke-linecap="round" stroke-dasharray="552.92" stroke-dashoffset="0" />
+            </svg>
+
+            <!-- Center Timer Text -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center z-20">
+              <span id="timer-display" class="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-stone-900">02:00</span>
+              <span id="studio-status-label" class="text-xs font-medium uppercase tracking-widest text-stone-400 mt-1.5">Ready</span>
+
+              <!-- Live Audio Wave Bars -->
+              <div id="audio-wave" class="hidden items-center justify-center gap-1 h-6 mt-2">
+                <span class="wave-bar w-1 bg-amber-600 rounded-full"></span>
+                <span class="wave-bar w-1 bg-amber-500 rounded-full"></span>
+                <span class="wave-bar w-1 bg-amber-600 rounded-full"></span>
+                <span class="wave-bar w-1 bg-amber-500 rounded-full"></span>
+                <span class="wave-bar w-1 bg-amber-600 rounded-full"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Studio Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-2.5 mt-6 w-full">
+            <button id="start-btn" type="button" class="flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd" />
+              </svg>
+              <span>Start Speaking</span>
+            </button>
+
+            <button id="pause-btn" type="button" class="hidden flex-1 min-w-[120px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+              <svg id="pause-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+              </svg>
+              <span id="pause-btn-text">Pause</span>
+            </button>
+
+            <button id="finish-btn" type="button" class="hidden flex-1 min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Get Critique</span>
+            </button>
+
+            <button id="reset-btn" type="button" class="hidden inline-flex items-center justify-center p-3 rounded-2xl border border-stone-200 hover:bg-stone-100 text-stone-600 transition cursor-pointer" title="Reset session">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Live Transcript & Real-time Metrics -->
+        <div class="md:col-span-7 flex flex-col h-full">
+          <!-- Live Metrics Bar -->
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <label for="transcript-input" class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              Live Transcript <span class="font-normal normal-case text-stone-400">(editable)</span>
+            </label>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="text-stone-500"><strong id="live-word-count" class="text-stone-900 font-semibold">0</strong> words</span>
+              <span class="text-stone-300">|</span>
+              <span class="text-stone-500"><strong id="live-wpm" class="text-stone-900 font-semibold">0</strong> WPM</span>
+            </div>
+          </div>
+
+          <!-- Transcript Textarea + Interim Display -->
+          <div class="relative flex-1">
+            <textarea
+              id="transcript-input"
+              rows="8"
+              placeholder="Click 'Start Speaking' and talk for two minutes about today's word. Your speech will appear here in real time—or you can type/edit directly."
+              class="w-full h-56 sm:h-64 p-4 rounded-2xl bg-stone-50 border border-stone-200 focus:border-stone-400 focus:bg-white focus:outline-none text-stone-800 text-sm sm:text-base leading-relaxed resize-none transition"
+            ></textarea>
+            <div id="interim-preview" class="hidden mt-2 px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-100 text-xs text-amber-900 italic">
+              <span class="font-semibold not-italic text-amber-700 mr-1">Listening:</span>
+              <span id="interim-text"></span>
+            </div>
+          </div>
+
+          <!-- Manual Critique CTA when user types without starting timer -->
+          <div id="manual-critique-bar" class="hidden mt-3 flex justify-end">
+            <button id="manual-critique-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition cursor-pointer">
+              <span>Analyze &amp; Get Critique</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIDEO PRACTICE: local-first camera recording -->
+    <section id="video-studio" class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-8 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">Video practice · local-first</p>
+          <h3 class="font-serif text-2xl font-semibold text-stone-900 mt-1">Expression &amp; body-language review</h3>
+          <p class="text-sm text-stone-500 mt-1 max-w-xl">Enable your front camera before speaking. Your clip stays in this browser on this device unless you choose to export and share it.</p>
+        </div>
+        <span class="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">No automatic upload</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+        <div class="space-y-2">
+          <div class="aspect-video bg-stone-950 rounded-2xl overflow-hidden flex items-center justify-center">
+            <video id="camera-preview" class="w-full h-full object-cover" autoplay muted playsinline></video>
+            <p id="camera-placeholder" class="absolute text-stone-300 text-sm px-5 text-center">Camera is off. Tap Enable camera to preview yourself.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="camera-enable-btn" type="button" class="px-4 py-2.5 rounded-xl bg-stone-900 text-white text-sm font-semibold">Enable front camera</button>
+            <button id="camera-disable-btn" type="button" class="hidden px-4 py-2.5 rounded-xl border border-stone-200 text-stone-700 text-sm font-semibold">Turn camera off</button>
+          </div>
+          <p id="camera-status" class="text-xs text-stone-500">Camera permission is requested only when you tap Enable.</p>
+        </div>
+        <div class="space-y-3">
+          <div class="rounded-2xl bg-stone-50 border border-stone-200 p-4">
+            <p class="font-semibold text-sm text-stone-800">What the video can help review</p>
+            <ul class="mt-2 text-sm text-stone-600 space-y-1.5 list-disc pl-5">
+              <li>Whether you look towards the camera</li>
+              <li>Visible facial-expression changes</li>
+              <li>Posture, gestures and movement</li>
+              <li>Whether delivery looks natural and engaged</li>
+            </ul>
+            <p class="text-xs text-stone-500 mt-3">These are observable communication cues, not reliable measurements of your inner emotions or confidence.</p>
+          </div>
+          <div id="video-result-panel" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-2">
+            <p class="font-semibold text-sm text-emerald-900">Your practice video is ready</p>
+            <video id="recorded-video" class="w-full rounded-xl bg-black" controls playsinline></video>
+            <p id="video-size-label" class="text-xs text-emerald-800"></p>
+            <div class="flex flex-wrap gap-2">
+              <button id="download-video-btn" type="button" class="px-3 py-2 rounded-xl bg-emerald-800 text-white text-xs font-semibold">Save video to phone</button>
+              <button id="delete-video-btn" type="button" class="px-3 py-2 rounded-xl border border-emerald-300 text-emerald-900 text-xs font-semibold">Delete video</button>
+            </div>
+            <p class="text-xs text-emerald-900">To request AI expression critique, save the clip and attach it to your ChatGPT conversation when you choose. This app does not upload it in the background.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: Analyzing State -->
+    <section id="analyzing-section" class="hidden bg-white rounded-3xl border border-stone-200/90 shadow-sm p-10 sm:p-14 text-center">
+      <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-amber-50 border border-amber-200/70 flex items-center justify-center">
+        <svg class="w-7 h-7 text-amber-600 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+      </div>
+      <h3 class="font-serif text-2xl font-semibold text-stone-900">Analyzing your speech...</h3>
+      <p class="text-sm text-stone-500 mt-2 max-w-md mx-auto">
+        Reviewing your structure, clarity, pacing, relevance to the word, and filler usage to prepare your personalized coaching report.
+      </p>
+    </section>
+
+    <!-- VIEW 4: AI Speech Critique Report -->
+    <section id="critique-section" class="hidden space-y-6">
+      <!-- Score & Metrics Header Card -->
+      <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div class="flex items-center gap-5">
+            <!-- Score Badge -->
+            <div id="critique-score-ring" class="w-20 h-20 rounded-2xl bg-stone-900 text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+              <span id="critique-score" class="text-3xl font-bold leading-none">--</span>
+              <span class="text-[10px] uppercase tracking-wider text-stone-300 mt-1">/ 100</span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Coach's Critique</span>
+                <span id="critique-word-tag" class="text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-medium"></span>
+              </div>
+              <p id="critique-summary" class="text-sm sm:text-base text-stone-700 mt-1.5 leading-relaxed max-w-xl"></p>
+            </div>
+          </div>
+
+          <button id="practice-again-btn" type="button" class="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span>New Session</span>
+          </button>
+        </div>
+
+        <!-- 4 Key Metrics Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-stone-100">
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-100">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Duration</span>
+            <p id="metric-duration" class="text-xl font-bold text-stone-900 mt-0.5 font-mono">0:00</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-100">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Pace</span>
+            <p id="metric-wpm" class="text-xl font-bold text-stone-900 mt-0.5">0 <span class="text-xs font-normal text-stone-500">WPM</span></p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-100">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Word Count</span>
+            <p id="metric-words" class="text-xl font-bold text-stone-900 mt-0.5">0</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-100">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-stone-400">Filler Words</span>
+            <p id="metric-fillers" class="text-xl font-bold text-stone-900 mt-0.5">0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Column Critique Breakdown -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- What You Did Well -->
+        <div class="bg-white rounded-3xl border border-emerald-200/80 shadow-sm p-6">
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+              </svg>
+            </div>
+            <h4 class="font-semibold text-stone-900 text-sm">What You Did Well</h4>
+          </div>
+          <ul id="critique-well-list" class="space-y-2.5 text-sm text-stone-600 leading-relaxed"></ul>
+        </div>
+
+        <!-- What You're Lacking -->
+        <div class="bg-white rounded-3xl border border-amber-200/80 shadow-sm p-6">
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+            </div>
+            <h4 class="font-semibold text-stone-900 text-sm">What You're Lacking</h4>
+          </div>
+          <ul id="critique-lacking-list" class="space-y-2.5 text-sm text-stone-600 leading-relaxed"></ul>
+        </div>
+
+        <!-- What Needs to Be Improved -->
+        <div class="bg-white rounded-3xl border border-indigo-200/80 shadow-sm p-6">
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+              </svg>
+            </div>
+            <h4 class="font-semibold text-stone-900 text-sm">What Needs to Be Improved</h4>
+          </div>
+          <ul id="critique-improve-list" class="space-y-2.5 text-sm text-stone-600 leading-relaxed"></ul>
+        </div>
+      </div>
+
+      <!-- Highlighted Transcript Card -->
+      <div class="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h4 class="font-semibold text-stone-900 text-sm">Your Transcript <span class="font-normal text-stone-400">(filler words highlighted)</span></h4>
+          <div id="filler-breakdown-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div id="highlighted-transcript" class="p-4 sm:p-5 rounded-2xl bg-stone-50 border border-stone-100 text-stone-700 text-sm sm:text-base leading-relaxed whitespace-pre-wrap"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- History Slide-Over Modal -->
+  <div id="history-modal" class="hidden fixed inset-0 z-40">
+    <!-- Backdrop -->
+    <div id="history-backdrop" class="absolute inset-0 bg-stone-900/40 backdrop-blur-xs"></div>
+    <!-- Drawer -->
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-paper shadow-2xl border-l border-stone-200 flex flex-col">
+      <div class="px-6 py-5 border-b border-stone-200 bg-white flex items-center justify-between">
+        <div>
+          <h3 class="font-serif text-xl font-semibold text-stone-900">Practice History</h3>
+          <p class="text-xs text-stone-500 mt-0.5">Review your past sessions and growth</p>
+        </div>
+        <button id="close-history-btn" type="button" class="p-2 rounded-xl hover:bg-stone-100 text-stone-500 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="history-list" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+    </aside>
+  </div>
+
+  <!-- Footer -->
+  <footer class="py-6 text-center text-xs text-stone-400">
+    New word unlocks daily at 8:00 AM local time &bull; Practice speaking with clarity and confidence.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CURATED SPEAKING WORD BANK (65+ thought-provoking impromptu words)
+    // =========================================================================
+    const WORD_BANK = [
+      { word: "Resilience", pos: "noun", phonetic: "/rɪˈzɪl.jəns/", def: "The capacity to recover quickly from difficulties and adapt in the face of adversity.", prompts: ["A moment when a setback taught you more than a win.", "How resilience differs from stubbornness.", "One habit that builds quiet mental toughness."] },
+      { word: "Serendipity", pos: "noun", phonetic: "/ˌser.ənˈdɪp.ə.ti/", def: "The occurrence of finding valuable or agreeable things not sought for.", prompts: ["An unplanned encounter that changed your direction.", "How we can create more room for lucky accidents.", "Why rigid plans sometimes block our best opportunities."] },
+      { word: "Momentum", pos: "noun", phonetic: "/moʊˈmen.təm/", def: "The strength or force gained by motion or by a series of events.", prompts: ["Why starting is harder than continuing.", "How small daily wins compound into breakthroughs.", "What to do when you feel your momentum stalling."] },
+      { word: "Solitude", pos: "noun", phonetic: "/ˈsɒl.ɪ.tjuːd/", def: "The state of being alone, especially when peaceful and chosen.", prompts: ["The difference between solitude and loneliness.", "Where your clearest thinking happens.", "Why modern life makes true quiet rare."] },
+      { word: "Catalyst", pos: "noun", phonetic: "/ˈkæt.əl.ɪst/", def: "A person or thing that precipitates an event or meaningful change.", prompts: ["A conversation or book that acted as a catalyst for you.", "How one small action can shift a whole group's energy.", "Being a catalyst versus waiting for one."] },
+      { word: "Perspective", pos: "noun", phonetic: "/pəˈspek.tɪv/", def: "A particular attitude toward or way of regarding something; a point of view.", prompts: ["A belief you held strongly five years ago that has shifted.", "How zooming out changes an urgent problem.", "Why listening to an opposite view sharpens your own."] },
+      { word: "Curiosity", pos: "noun", phonetic: "/ˌkjʊə.riˈɒs.ə.ti/", def: "A strong desire to know, explore, or learn something new.", prompts: ["Why curiosity is more useful than certainty.", "A rabbit hole you recently went down.", "How asking better questions transforms conversations."] },
+      { word: "Empathy", pos: "noun", phonetic: "/ˈem.pə.θi/", def: "The ability to understand and share the feelings of another.", prompts: ["A time someone truly understood you without fixing anything.", "Why empathy requires slowing down.", "The difference between empathy and sympathy."] },
+      { word: "Nuance", pos: "noun", phonetic: "/ˈnjuː.ɑːns/", def: "A subtle difference in or shade of meaning, expression, or sound.", prompts: ["Why the truth usually lives in the gray area.", "How social media erodes nuance.", "A topic where a tiny distinction makes a huge difference."] },
+      { word: "Threshold", pos: "noun", phonetic: "/ˈθreʃ.hoʊld/", def: "A point of entry or beginning; the level at which something starts to happen.", prompts: ["Stepping across a threshold before you feel 100% ready.", "A transition in life that felt scary at first.", "How we know when it's time to move on."] },
+      { word: "Craftsmanship", pos: "noun", phonetic: "/ˈkrɑːfts.mən.ʃɪp/", def: "Skill in a particular craft; care and pride in the quality of one's work.", prompts: ["Something ordinary done with extraordinary care.", "Why invisible details still matter.", "How speed and craftsmanship compete today."] },
+      { word: "Patience", pos: "noun", phonetic: "/ˈpeɪ.ʃəns/", def: "The capacity to accept or tolerate delay or trouble without getting upset.", prompts: ["Active patience versus passive waiting.", "Something worthwhile that took far longer than expected.", "Why instant gratification makes us more anxious."] },
+      { word: "Courage", pos: "noun", phonetic: "/ˈkʌr.ɪdʒ/", def: "The ability to do something that frightens one; strength in the face of uncertainty.", prompts: ["Everyday quiet courage versus dramatic bravery.", "A hard conversation you're glad you had.", "Why courage doesn't mean the absence of fear."] },
+      { word: "Simplicity", pos: "noun", phonetic: "/sɪmˈplɪs.ə.ti/", def: "The quality or condition of being easy to understand, uncluttered, or direct.", prompts: ["Why making something simple is actually very hard.", "One thing you subtracted that improved your life.", "How complexity often hides a lack of clarity."] },
+      { word: "Gratitude", pos: "noun", phonetic: "/ˈɡræt.ɪ.tjuːd/", def: "The quality of being thankful and ready to show appreciation.", prompts: ["Something small you took for granted until it was gone.", "How gratitude changes how we handle stress.", "A person you've never properly thanked."] },
+      { word: "Integrity", pos: "noun", phonetic: "/ɪnˈteɡ.rə.ti/", def: "The quality of being honest and having strong, consistent moral principles.", prompts: ["What integrity looks like when no one is watching.", "A small promise you keep to yourself.", "Why trust is built in drops and lost in buckets."] },
+      { word: "Adaptability", pos: "noun", phonetic: "/əˌdæp.təˈbɪl.ə.ti/", def: "The quality of being able to adjust to new conditions effectively.", prompts: ["A time Plan A collapsed and Plan B was better.", "How to stay grounded when everything changes.", "Why rigid systems break under pressure."] },
+      { word: "Wonder", pos: "noun", phonetic: "/ˈwʌn.dər/", def: "A feeling of amazement and admiration, caused by something beautiful or unfamiliar.", prompts: ["The last time you felt genuine awe.", "Why adults lose their sense of wonder—and how to reclaim it.", "Ordinary things that are actually miraculous."] },
+      { word: "Focus", pos: "noun", phonetic: "/ˈfoʊ.kəs/", def: "The center of interest or activity; the state of clear, concentrated attention.", prompts: ["What steals your attention most easily.", "Why saying no is the secret to deep focus.", "How it feels to be completely absorbed in one task."] },
+      { word: "Legacy", pos: "noun", phonetic: "/ˈleɡ.ə.si/", def: "Something handed down from the past; the lasting impact of a person's life.", prompts: ["What you hope people feel after spending time with you.", "Why legacy is built in daily habits, not grand monuments.", "A lesson passed down to you that you still carry."] },
+      { word: "Friction", pos: "noun", phonetic: "/ˈfrɪk.ʃən/", def: "Resistance encountered when one thing moves over another; productive or unproductive tension.", prompts: ["When healthy friction leads to better ideas.", "A small friction you removed to build a good habit.", "Why a completely frictionless life might make us weaker."] },
+      { word: "Authenticity", pos: "noun", phonetic: "/ˌɔː.θenˈtɪs.ə.ti/", def: "The quality of being genuine, real, and true to one's own character.", prompts: ["How you know when someone is being truly authentic.", "The pressure to perform versus simply being yourself.", "Why vulnerability is part of authenticity."] },
+      { word: "Horizon", pos: "noun", phonetic: "/həˈraɪ.zən/", def: "The line where the earth meets the sky; the limit of a person's mental perception or ambition.", prompts: ["Something just beyond your current horizon.", "How travel or reading expands your horizon.", "Looking too far ahead versus watching your next step."] },
+      { word: "Rhythm", pos: "noun", phonetic: "/ˈrɪð.əm/", def: "A strong, regular, repeated pattern of movement, sound, or daily life.", prompts: ["The natural rhythm of your best days.", "Why rest is part of the rhythm, not a break from it.", "How you notice when your life is out of rhythm."] },
+      { word: "Clarity", pos: "noun", phonetic: "/ˈklær.ə.ti/", def: "The quality of being coherent, transparent, and easy to understand.", prompts: ["Why writing or speaking out loud creates clarity.", "A foggy decision that suddenly became clear.", "How clarity reduces anxiety."] },
+      { word: "Generosity", pos: "noun", phonetic: "/ˌdʒen.əˈrɒs.ə.ti/", def: "The quality of being kind and willing to give time, attention, or resources.", prompts: ["Non-financial ways to be generous.", "An act of generosity you still remember years later.", "Why giving often energizes the giver."] },
+      { word: "Humility", pos: "noun", phonetic: "/hjuːˈmɪl.ə.ti/", def: "A modest view of one's own importance; openness to learning from anyone.", prompts: ["Why humility is a strength, not a weakness.", "A time admitting 'I was wrong' made things better.", "The difference between humility and low self-esteem."] },
+      { word: "Ambition", pos: "noun", phonetic: "/æmˈbɪʃ.ən/", def: "A strong desire to do or to achieve something, typically requiring determination.", prompts: ["Healthy ambition versus restless comparison.", "An ambition you outgrew.", "How to stay ambitious while still enjoying today."] },
+      { word: "Trust", pos: "noun", phonetic: "/trʌst/", def: "Firm belief in the reliability, truth, ability, or strength of someone or something.", prompts: ["What makes you trust someone quickly.", "How to rebuild trust after it's been strained.", "Why trusting yourself is the hardest kind of trust."] },
+      { word: "Contrast", pos: "noun", phonetic: "/ˈkɒn.trɑːst/", def: "The state of being strikingly different from something else in close association.", prompts: ["How hard days make good days brighter.", "A contrast between two places or cultures you've experienced.", "Why contrast makes stories and art memorable."] },
+      { word: "Discipline", pos: "noun", phonetic: "/ˈdɪs.ə.plɪn/", def: "The practice of training oneself to follow a code of behavior or consistent habits.", prompts: ["Why discipline creates freedom.", "A small discipline that anchors your week.", "The difference between discipline and punishment."] },
+      { word: "Belonging", pos: "noun", phonetic: "/bɪˈlɒŋ.ɪŋ/", def: "An affinity for a place or situation; feeling accepted as a natural member.", prompts: ["A community or place where you felt immediate belonging.", "The difference between fitting in and truly belonging.", "How we can help newcomers feel they belong."] },
+      { word: "Paradox", pos: "noun", phonetic: "/ˈpær.ə.dɒks/", def: "A seemingly absurd or contradictory statement that proves to be true.", prompts: ["A life paradox you've experienced firsthand.", "Why slowing down often helps you finish faster.", "The paradox of choice in the modern world."] },
+      { word: "Kindness", pos: "noun", phonetic: "/ˈkaɪnd.nəs/", def: "The quality of being friendly, generous, and considerate.", prompts: ["Why kindness is harder when you're tired or stressed.", "The difference between being kind and being nice.", "A tiny act of kindness that changed your whole day."] },
+      { word: "Silence", pos: "noun", phonetic: "/ˈsaɪ.ləns/", def: "Complete absence of sound; a deliberate pause in speech.", prompts: ["Why comfortable silence is a sign of deep friendship.", "How a 2-second pause makes a speaker more powerful.", "What we avoid when we fill every quiet moment with noise."] },
+      { word: "Reinvention", pos: "noun", phonetic: "/ˌriː.ɪnˈven.ʃən/", def: "The action or process of changing something so much that it appears entirely new.", prompts: ["A chapter where you had to reinvent yourself.", "Why people are allowed to outgrow old versions of themselves.", "What stays the same even during reinvention."] },
+      { word: "Stewardship", pos: "noun", phonetic: "/ˈstjuː.əd.ʃɪp/", def: "The responsible overseeing and protection of something considered worth caring for.", prompts: "Leave it better than you found it—what does that mean to you?", prompts: ["Leaving something better than you found it.", "Stewardship of your own time and energy.", "Why ownership and stewardship feel different."] },
+      { word: "Vulnerability", pos: "noun", phonetic: "/ˌvʌl.nər.əˈbɪl.ə.ti/", def: "The willingness to show emotion or allow one's weaknesses to be seen.", prompts: ["Why vulnerability is the birthplace of real connection.", "A time opening up paid off.", "How to be vulnerable without oversharing."] },
+      { word: "Mastery", pos: "noun", phonetic: "/ˈmɑː.stər.i/", def: "Comprehensive knowledge or skill in a subject or accomplishment.", prompts: ["Why true masters still practice the basics.", "A skill you'd love to spend ten years mastering.", "How mastery looks effortless from the outside."] },
+      { word: "Presence", pos: "noun", phonetic: "/ˈprez.əns/", def: "The state of being fully attentive and engaged in the current moment.", prompts: ["What pulls you out of the present moment.", "How it feels to talk to someone who is 100% present.", "One simple cue that brings you back to now."] },
+      { word: "Optimism", pos: "noun", phonetic: "/ˈɒp.tɪ.mɪ.zəm/", def: "Hopefulness and confidence about the future or the successful outcome of something.", prompts: ["Realistic optimism versus blind positivity.", "Why optimism is a practical strategy, not just a mood.", "Something about the future that makes you hopeful."] },
+      { word: "Boundaries", pos: "noun", phonetic: "/ˈbaʊn.dər.iz/", def: "Personal limits that define what is acceptable and protect well-being.", prompts: ["A boundary that improved a relationship.", "Why saying no kindly is a vital life skill.", "How unclear boundaries lead to quiet resentment."] },
+      { word: "Storytelling", pos: "noun", phonetic: "/ˈstɔː.riˌtel.ɪŋ/", def: "The activity of telling or writing stories to convey meaning and emotion.", prompts: ["Why humans remember stories better than statistics.", "A story from your family or culture you love.", "What makes an ordinary moment worth telling."] },
+      { word: "Balance", pos: "noun", phonetic: "/ˈbæl.əns/", def: "A condition in which different elements are in the correct proportions.", prompts: ["Is balance a static state or a constant adjustment?", "When going 'all in' makes more sense than balance.", "How you notice when your life tilts too far."] },
+      { word: "Mentorship", pos: "noun", phonetic: "/ˈmen.tɔː.ʃɪp/", def: "The guidance provided by an experienced and trusted advisor.", prompts: ["The best piece of advice a mentor ever gave you.", "How you can mentor someone even if you're still learning.", "What makes someone a great mentee."] },
+      { word: "Playfulness", pos: "noun", phonetic: "/ˈpleɪ.fəl.nəs/", def: "The quality of being light-hearted, creative, and full of fun.", prompts: ["Why playfulness boosts creativity and problem-solving.", "A serious task that gets better when approached playfully.", "How adults can bring more play into ordinary weeks."] },
+      { word: "Tenacity", pos: "noun", phonetic: "/təˈnæs.ə.ti/", def: "The quality of being very determined and refusing to give up easily.", prompts: ["A time persistence beat raw talent.", "How to tell the difference between tenacity and knowing when to quit.", "Someone whose tenacity inspires you."] },
+      { word: "Serenity", pos: "noun", phonetic: "/səˈren.ə.ti/", def: "The state of being calm, peaceful, and untroubled.", prompts: ["A place where you immediately feel serene.", "How to carry calm into a chaotic room.", "Accepting what you cannot control."] },
+      { word: "Spark", pos: "noun", phonetic: "/spɑːrk/", def: "A small fiery particle; a sudden flash of inspiration or energy.", prompts: ["What sparks your energy even on a tired day.", "How a tiny spark can start a big project.", "Protecting your creative spark from burnout."] },
+      { word: "Bridge", pos: "noun", phonetic: "/brɪdʒ/", def: "A structure carrying a road across an obstacle; something that connects two different worlds.", prompts: ["Being a bridge between two different groups or ideas.", "A bridge you're glad you didn't burn.", "How small gestures bridge big divides."] },
+      { word: "Anchor", pos: "noun", phonetic: "/ˈæŋ.kər/", def: "A heavy object used to moor a ship; a person or thing that provides stability.", prompts: ["A daily habit that acts as your anchor.", "When an anchor keeps you safe versus holds you back.", "People who keep you grounded."] },
+      { word: "Echo", pos: "noun", phonetic: "/ˈek.oʊ/", def: "A sound caused by the reflection of sound waves; a lasting reverberation of an action.", prompts: ["How our words echo long after we forget saying them.", "A childhood habit that still echoes in your adult life.", "Avoiding echo chambers in what we read and watch."] },
+      { word: "Compass", pos: "noun", phonetic: "/ˈkʌm.pəs/", def: "An instrument showing direction; an internal sense of values guiding choices.", prompts: ["Compass versus map: why direction beats a rigid route.", "A core value that acts as your compass.", "What you do when you feel temporarily lost."] },
+      { word: "Harvest", pos: "noun", phonetic: "/ˈhɑːr.vɪst/", def: "The process or period of gathering in crops; the reward of earlier effort.", prompts: ["Something you are harvesting today that you planted years ago.", "Why you can't harvest on the same day you plant.", "Celebrating milestones before rushing to the next goal."] },
+      { word: "Ripple", pos: "noun", phonetic: "/ˈrɪp.əl/", def: "A small wave or series of waves; a spreading effect of an action.", prompts: ["A small choice that created an unexpected ripple effect.", "How one person's mood ripples through a room.", "Why we rarely see the full reach of our kindness."] },
+      { word: "Mosaic", pos: "noun", phonetic: "/moʊˈzeɪ.ɪk/", def: "A picture or pattern produced by arranging together small colored pieces.", prompts: ["How seemingly unrelated experiences form a meaningful mosaic.", "Why broken pieces can still create something beautiful.", "The different roles that make up your identity."] },
+      { word: "Velocity", pos: "noun", phonetic: "/vəˈlɒs.ə.ti/", def: "The speed of something in a given direction.", prompts: ["Why direction matters more than sheer speed.", "Moving fast without losing your footing.", "When rushing actually slows you down."] },
+      { word: "Altruism", pos: "noun", phonetic: "/ˈæl.tru.ɪ.zəm/", def: "Disinterested and selfless concern for the well-being of others.", prompts: ["Does pure altruism exist, and does it matter?", "A quiet hero who never seeks credit.", "How helping others heals our own cynicism."] },
+      { word: "Grit", pos: "noun", phonetic: "/ɡrɪt/", def: "Courage and resolve; passion and perseverance for long-term goals.", prompts: ["What keeps you going when the novelty wears off.", "A boring middle phase you had to push through.", "How grit is built through small discomforts."] },
+      { word: "Dialogue", pos: "noun", phonetic: "/ˈdaɪ.ə.lɒɡ/", def: "A conversation between two or more people aimed at mutual understanding.", prompts: ["Dialogue versus debate: trying to understand vs. trying to win.", "A conversation that genuinely changed your mind.", "Why listening to understand is so rare."] },
+      { word: "Margin", pos: "noun", phonetic: "/ˈmɑːr.dʒɪn/", def: "The space around the edge of a page; breathing room in time, energy, or finances.", prompts: ["Why white space makes a page—and a calendar—readable.", "What happens when you live with zero margin.", "One way to create 15 minutes of margin tomorrow."] },
+      { word: "Wonderment", pos: "noun", phonetic: "/ˈwʌn.də.mənt/", def: "A state of awed admiration or respect.", prompts: ["Seeing your own city through a visitor's eyes.", "A scientific or natural fact that still amazes you.", "How curiosity keeps life from feeling routine."] },
+      { word: "Accountability", pos: "noun", phonetic: "/əˌkaʊn.təˈbɪl.ə.ti/", def: "The fact or condition of being responsible for one's actions and commitments.", prompts: ["How an accountability partner changes follow-through.", "Owning a mistake without making excuses.", "Why accountability is a gift, not a burden."] },
+      { word: "Serenade", pos: "noun", phonetic: "/ˌser.əˈneɪd/", def: "A piece of music sung or played in the open air, typically as an expression of affection.", prompts: ["A song that instantly transports you to another time.", "Why music says things plain words cannot.", "The soundtrack of your current chapter of life."] },
+      { word: "Equilibrium", pos: "noun", phonetic: "/ˌiː.kwɪˈlɪb.ri.əm/", def: "A state in which opposing forces or influences are balanced.", prompts: ["How you regain emotional equilibrium after a rough hour.", "Balancing ambition with contentment.", "Why nature always seeks equilibrium."] }
+    ];
+
+    // =========================================================================
+    // 2. CONSTANTS, FILLER WORDS & STATE
+    // =========================================================================
+    const TOTAL_SECONDS = 120;
+    const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 88; // ~552.92
+    const STORAGE_KEY = 'twoMinuteWord_sessions_v1';
+    const REMINDER_KEY = 'twoMinuteWord_reminder_v1';
+    const LAST_NOTIFIED_KEY = 'twoMinuteWord_lastNotifiedDay_v1';
+    const apiKey = ""; // Provided automatically at runtime
+
+    const FILLER_PATTERNS = [
+      'um', 'uh', 'uhh', 'umm', 'er', 'ah',
+      'like', 'you know', 'basically', 'actually',
+      'literally', 'i mean', 'sort of', 'kind of'
+    ];
+
+    let currentWordObj = null;
+    let isBonusMode = false;
+    let timerInterval = null;
+    let secondsRemaining = TOTAL_SECONDS;
+    let isRunning = false;
+    let isPaused = false;
+    let sessionStartTime = null;
+    let elapsedSeconds = 0;
+
+    // Speech Recognition State
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    let speechSupported = Boolean(SpeechRecognition);
+    let finalTranscriptBuffer = '';
+
+    // Local-first video capture state. No network upload is performed.
+    let cameraStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let latestVideoBlob = null;
+    let latestVideoUrl = null;
+    const VIDEO_DB_NAME = 'twoMinuteWordVideo_v1';
+    const VIDEO_STORE = 'clips';
+
+    // =========================================================================
+    // 3. DOM ELEMENTS
+    // =========================================================================
+    const el = {
+      dailyWord: document.getElementById('daily-word'),
+      wordPos: document.getElementById('word-pos'),
+      wordPhonetic: document.getElementById('word-phonetic'),
+      wordDef: document.getElementById('word-definition'),
+      wordPrompts: document.getElementById('word-prompts'),
+      wordModeBadge: document.getElementById('word-mode-badge'),
+      wordDateLabel: document.getElementById('word-date-label'),
+      nextWordCountdown: document.getElementById('next-word-countdown'),
+      bonusWordBtn: document.getElementById('bonus-word-btn'),
+      bonusSpinner: document.getElementById('bonus-spinner'),
+      bonusIcon: document.getElementById('bonus-icon'),
+      backToDailyBtn: document.getElementById('back-to-daily-btn'),
+
+      studioSection: document.getElementById('studio-section'),
+      analyzingSection: document.getElementById('analyzing-section'),
+      critiqueSection: document.getElementById('critique-section'),
+
+      speechFallbackBanner: document.getElementById('speech-fallback-banner'),
+      speechFallbackReason: document.getElementById('speech-fallback-reason'),
+
+      timerDisplay: document.getElementById('timer-display'),
+      timerCircle: document.getElementById('timer-progress-circle'),
+      studioStatus: document.getElementById('studio-status-label'),
+      micPulseBg: document.getElementById('mic-pulse-bg'),
+      audioWave: document.getElementById('audio-wave'),
+
+      startBtn: document.getElementById('start-btn'),
+      pauseBtn: document.getElementById('pause-btn'),
+      pauseBtnText: document.getElementById('pause-btn-text'),
+      finishBtn: document.getElementById('finish-btn'),
+      resetBtn: document.getElementById('reset-btn'),
+
+      cameraPreview: document.getElementById('camera-preview'),
+      cameraPlaceholder: document.getElementById('camera-placeholder'),
+      cameraEnableBtn: document.getElementById('camera-enable-btn'),
+      cameraDisableBtn: document.getElementById('camera-disable-btn'),
+      cameraStatus: document.getElementById('camera-status'),
+      videoResultPanel: document.getElementById('video-result-panel'),
+      recordedVideo: document.getElementById('recorded-video'),
+      videoSizeLabel: document.getElementById('video-size-label'),
+      downloadVideoBtn: document.getElementById('download-video-btn'),
+      deleteVideoBtn: document.getElementById('delete-video-btn'),
+      transcriptInput: document.getElementById('transcript-input'),
+      interimPreview: document.getElementById('interim-preview'),
+      interimText: document.getElementById('interim-text'),
+      liveWordCount: document.getElementById('live-word-count'),
+      liveWpm: document.getElementById('live-wpm'),
+      manualCritiqueBar: document.getElementById('manual-critique-bar'),
+      manualCritiqueBtn: document.getElementById('manual-critique-btn'),
+
+      critiqueScore: document.getElementById('critique-score'),
+      critiqueScoreRing: document.getElementById('critique-score-ring'),
+      critiqueWordTag: document.getElementById('critique-word-tag'),
+      critiqueSummary: document.getElementById('critique-summary'),
+      metricDuration: document.getElementById('metric-duration'),
+      metricWpm: document.getElementById('metric-wpm'),
+      metricWords: document.getElementById('metric-words'),
+      metricFillers: document.getElementById('metric-fillers'),
+      critiqueWellList: document.getElementById('critique-well-list'),
+      critiqueLackingList: document.getElementById('critique-lacking-list'),
+      critiqueImproveList: document.getElementById('critique-improve-list'),
+      fillerBreakdownPills: document.getElementById('filler-breakdown-pills'),
+      highlightedTranscript: document.getElementById('highlighted-transcript'),
+      practiceAgainBtn: document.getElementById('practice-again-btn'),
+
+      streakCount: document.getElementById('streak-count'),
+      reminderBtn: document.getElementById('reminder-btn'),
+      reminderIcon: document.getElementById('reminder-icon'),
+      reminderLabel: document.getElementById('reminder-label'),
+      historyBtn: document.getElementById('history-btn'),
+      historyCount: document.getElementById('history-count'),
+      historyModal: document.getElementById('history-modal'),
+      historyBackdrop: document.getElementById('history-backdrop'),
+      closeHistoryBtn: document.getElementById('close-history-btn'),
+      historyList: document.getElementById('history-list'),
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    // =========================================================================
+    // 4. TOAST NOTIFICATIONS (No alert/confirm)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-stone-900 text-white border-stone-800',
+        success: 'bg-emerald-800 text-white border-emerald-700',
+        warning: 'bg-amber-700 text-white border-amber-600',
+        error: 'bg-red-700 text-white border-red-600'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      el.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 5. DAILY 8:00 AM ROLLOVER LOGIC & COUNTDOWN
+    // =========================================================================
+    function getSpeakingDayDate(now = new Date()) {
+      // If before 8:00 AM local time, the active speaking day is yesterday
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (now.getHours() < 8) {
+        d.setDate(d.getDate() - 1);
+      }
+      return d;
+    }
+
+    function getSpeakingDayKey(now = new Date()) {
+      const d = getSpeakingDayDate(now);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getDeterministicDailyWord(now = new Date()) {
+      const d = getSpeakingDayDate(now);
+      // Days since epoch (UTC-normalized to avoid DST drift)
+      const dayIndex = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+      // Simple deterministic hash so consecutive days feel varied
+      const hashed = ((dayIndex * 2654435761) >>> 0) % WORD_BANK.length;
+      return WORD_BANK[hashed];
+    }
+
+    function getNextEightAM(now = new Date()) {
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 0, 0, 0);
+      if (now >= next) {
+        next.setDate(next.getDate() + 1);
+      }
+      return next;
+    }
+
+    let lastRenderedDayKey = '';
+
+    function updateCountdownAndRollover() {
+      const now = new Date();
+      const currentKey = getSpeakingDayKey(now);
+
+      // Auto-unlock new word if 8:00 AM just passed
+      if (lastRenderedDayKey && currentKey !== lastRenderedDayKey && !isBonusMode) {
+        loadDailyWord();
+        showToast("Good morning! Today's new 8:00 AM word has unlocked.", 'success');
+      }
+
+      // Check 8:00 AM browser notification
+      checkAndTriggerReminder(now, currentKey);
+
+      // Update HH:MM:SS countdown
+      const next8 = getNextEightAM(now);
+      const diffMs = Math.max(0, next8 - now);
+      const totalSec = Math.floor(diffMs / 1000);
+      const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      el.nextWordCountdown.textContent = `${hrs}:${mins}:${secs}`;
+    }
+
+    function renderWordCard(wordObj, bonus = false) {
+      currentWordObj = wordObj;
+      isBonusMode = bonus;
+
+      el.dailyWord.textContent = wordObj.word;
+      el.wordPos.textContent = wordObj.pos || 'noun';
+      el.wordPhonetic.textContent = wordObj.phonetic || '';
+      el.wordDef.textContent = wordObj.def;
+
+      if (bonus) {
+        el.wordModeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Bonus Practice Word`;
+        el.wordModeBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-900 text-white text-[11px] font-semibold tracking-wide uppercase";
+        el.backToDailyBtn.classList.remove('hidden');
+      } else {
+        el.wordModeBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Today's 8:00 AM Word`;
+        el.wordModeBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-900 text-white text-[11px] font-semibold tracking-wide uppercase";
+        el.backToDailyBtn.classList.add('hidden');
+      }
+
+      const d = getSpeakingDayDate();
+      el.wordDateLabel.textContent = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+
+      const prompts = Array.isArray(wordObj.prompts) ? wordObj.prompts : [];
+      el.wordPrompts.innerHTML = prompts.map((p, idx) => `
+        <li class="p-3 rounded-2xl bg-stone-50 border border-stone-100 leading-snug">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 block mb-1">Angle ${idx + 1}</span>
+          ${escapeHtml(p)}
+        </li>
+      `).join('');
+    }
+
+    function loadDailyWord() {
+      lastRenderedDayKey = getSpeakingDayKey();
+      const daily = getDeterministicDailyWord();
+      renderWordCard(daily, false);
+    }
+
+    // =========================================================================
+    // 6. DAILY 8:00 AM BROWSER NOTIFICATION REMINDER
+    // =========================================================================
+    function isReminderEnabled() {
+      return localStorage.getItem(REMINDER_KEY) === 'true';
+    }
+
+    function updateReminderUI() {
+      const enabled = isReminderEnabled() && ('Notification' in window) && Notification.permission === 'granted';
+      if (enabled) {
+        el.reminderBtn.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-900');
+        el.reminderBtn.classList.remove('border-stone-200', 'bg-white', 'text-stone-700');
+        el.reminderIcon.classList.add('text-amber-600');
+        el.reminderIcon.classList.remove('text-stone-400');
+        el.reminderLabel.textContent = '8 AM On';
+      } else {
+        el.reminderBtn.classList.remove('border-amber-300', 'bg-amber-50', 'text-amber-900');
+        el.reminderBtn.classList.add('border-stone-200', 'bg-white', 'text-stone-700');
+        el.reminderIcon.classList.remove('text-amber-600');
+        el.reminderIcon.classList.add('text-stone-400');
+        el.reminderLabel.textContent = '8 AM Alert';
+      }
+    }
+
+    async function toggleReminder() {
+      if (!('Notification' in window)) {
+        showToast('Browser notifications are not supported on this device.', 'warning');
+        return;
+      }
+
+      if (isReminderEnabled() && Notification.permission === 'granted') {
+        localStorage.setItem(REMINDER_KEY, 'false');
+        updateReminderUI();
+        showToast('Daily 8:00 AM reminder turned off.', 'info');
+        return;
+      }
+
+      if (Notification.permission === 'denied') {
+        showToast('Notifications are blocked in your browser settings. Please allow them to enable 8:00 AM reminders.', 'warning');
+        return;
+      }
+
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+          localStorage.setItem(REMINDER_KEY, 'true');
+          updateReminderUI();
+          showToast('Daily 8:00 AM reminder enabled! Keep this tab open or pinned for morning alerts.', 'success');
+        } else {
+          showToast('Notification permission was not granted.', 'warning');
+        }
+      } catch (err) {
+        showToast('Could not enable notifications in this browser context.', 'warning');
+      }
+    }
+
+    function checkAndTriggerReminder(now, currentKey) {
+      if (!isReminderEnabled() || !('Notification' in window) || Notification.permission !== 'granted') return;
+      if (now.getHours() === 8 && now.getMinutes() < 15) {
+        const lastNotified = localStorage.getItem(LAST_NOTIFIED_KEY);
+        if (lastNotified !== currentKey) {
+          localStorage.setItem(LAST_NOTIFIED_KEY, currentKey);
+          const word = getDeterministicDailyWord(now);
+          try {
+            new Notification(`Today's 8:00 AM Word: ${word.word}`, {
+              body: `Ready for your 2-minute impromptu speech? "${word.def}"`
+            });
+          } catch (_) {
+            // Silently ignore if notification constructor is restricted
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. GEMINI API HELPER WITH EXPONENTIAL BACKOFF
+    // =========================================================================
+    async function callGeminiWithRetry(payload, maxRetries = 3) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      let delay = 1000;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (response.status === 429 || response.status >= 500) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const errBody = await response.text();
+            throw new Error(`API Error ${response.status}: ${errBody}`);
+          }
+
+          return await response.json();
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise(resolve => setTimeout(resolve, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // Generate Bonus Practice Word via Gemini API (with instant fallback to WORD_BANK)
+    async function fetchBonusWord() {
+      if (isRunning) {
+        showToast('Finish or reset your current speaking session first.', 'warning');
+        return;
+      }
+
+      el.bonusSpinner.classList.remove('hidden');
+      el.bonusIcon.classList.add('hidden');
+      el.bonusWordBtn.disabled = true;
+
+      try {
+        const payload = {
+          contents: [{
+            parts: [{
+              text: `Generate one fresh, thought-provoking English word ideal for a 2-minute impromptu speaking exercise. Do not pick "${currentWordObj?.word || ''}". Provide its part of speech, phonetic pronunciation, a concise 1-sentence definition, and 3 inspiring thought-starter angles.`
+            }]
+          }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                word: { type: "STRING" },
+                pos: { type: "STRING" },
+                phonetic: { type: "STRING" },
+                def: { type: "STRING" },
+                prompts: {
+                  type: "ARRAY",
+                  items: { type: "STRING" }
+                }
+              },
+              required: ["word", "pos", "phonetic", "def", "prompts"]
+            }
+          }
+        };
+
+        const result = await callGeminiWithRetry(payload, 2);
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Empty response');
+        const parsed = JSON.parse(text);
+        renderWordCard(parsed, true);
+        resetStudio();
+        showToast(`Bonus word ready: ${parsed.word}`, 'success');
+      } catch (_) {
+        // Fallback to curated bank
+        const candidates = WORD_BANK.filter(w => w.word !== currentWordObj?.word);
+        const randomWord = candidates[Math.floor(Math.random() * candidates.length)];
+        renderWordCard(randomWord, true);
+        resetStudio();
+        showToast(`Bonus word ready: ${randomWord.word}`, 'info');
+      } finally {
+        el.bonusSpinner.classList.add('hidden');
+        el.bonusIcon.classList.remove('hidden');
+        el.bonusWordBtn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // 8. TWO-MINUTE SPEAKING STUDIO & WEB SPEECH API
+    // =========================================================================
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerUI() {
+      el.timerDisplay.textContent = formatTime(secondsRemaining);
+      const progress = (TOTAL_SECONDS - secondsRemaining) / TOTAL_SECONDS;
+      const offset = CIRCLE_CIRCUMFERENCE * progress;
+      el.timerCircle.style.strokeDashoffset = offset;
+
+      // Subtle color shift in last 20 seconds
+      if (secondsRemaining <= 20 && isRunning) {
+        el.timerCircle.style.stroke = '#D97706';
+      } else if (isRunning && !isPaused) {
+        el.timerCircle.style.stroke = '#1C1917';
+      } else {
+        el.timerCircle.style.stroke = '#78716C';
+      }
+    }
+
+    function countWords(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return 0;
+      return trimmed.split(/\s+/).length;
+    }
+
+    function updateLiveMetrics() {
+      const text = el.transcriptInput.value;
+      const words = countWords(text);
+      el.liveWordCount.textContent = words;
+
+      const activeSeconds = Math.max(1, elapsedSeconds);
+      const wpm = elapsedSeconds >= 3 ? Math.round((words / activeSeconds) * 60) : 0;
+      el.liveWpm.textContent = wpm;
+
+      // Show manual critique button if user typed text without running timer
+      if (!isRunning && words >= 10) {
+        el.manualCritiqueBar.classList.remove('hidden');
+      } else {
+        el.manualCritiqueBar.classList.add('hidden');
+      }
+    }
+
+    function setupSpeechRecognition() {
+      if (!speechSupported) {
+        el.speechFallbackBanner.classList.remove('hidden');
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        isListening = true;
+      };
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        let newlyFinalized = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            newlyFinalized += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+
+        if (newlyFinalized) {
+          const current = el.transcriptInput.value;
+          const separator = current && !current.endsWith(' ') && !newlyFinalized.startsWith(' ') ? ' ' : '';
+          el.transcriptInput.value = current + separator + newlyFinalized.trim();
+          el.transcriptInput.scrollTop = el.transcriptInput.scrollHeight;
+          updateLiveMetrics();
+        }
+
+        if (interim.trim()) {
+          el.interimPreview.classList.remove('hidden');
+          el.interimText.textContent = interim;
+        } else {
+          el.interimPreview.classList.add('hidden');
+          el.interimText.textContent = '';
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          speechSupported = false;
+          el.speechFallbackBanner.classList.remove('hidden');
+          el.speechFallbackReason.textContent = 'Microphone permission was denied. You can still use the timer and type your speech below.';
+          stopListening();
+        }
+      };
+
+      recognition.onend = () => {
+        isListening = false;
+        // Auto-restart if user is still actively speaking
+        if (isRunning && !isPaused && speechSupported) {
+          try {
+            recognition.start();
+          } catch (_) {
+            // Ignore already-started errors
+          }
+        }
+      };
+    }
+
+    function startListening() {
+      if (!speechSupported || !recognition) return;
+      try {
+        recognition.start();
+      } catch (_) {
+        // Ignore if already started
+      }
+    }
+
+    function stopListening() {
+      el.interimPreview.classList.add('hidden');
+      el.interimText.textContent = '';
+      if (recognition && isListening) {
+        try {
+          recognition.stop();
+        } catch (_) {}
+      }
+      isListening = false;
+    }
+
+    function openVideoDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(VIDEO_DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(VIDEO_STORE)) db.createObjectStore(VIDEO_STORE);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function saveVideoLocally(blob) {
+      try {
+        const db = await openVideoDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE, 'readwrite');
+          tx.objectStore(VIDEO_STORE).put(blob, 'latest');
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (err) {
+        console.warn('Could not persist video in browser storage:', err);
+        showToast('Video is available for this session, but browser storage could not save it.', 'warning');
+      }
+    }
+
+    async function enableCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        el.cameraStatus.textContent = 'Camera access needs a supported browser and a secure HTTPS page.';
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: true
+        });
+        el.cameraPreview.srcObject = cameraStream;
+        el.cameraPreview.classList.remove('hidden');
+        el.cameraPlaceholder.classList.add('hidden');
+        el.cameraEnableBtn.classList.add('hidden');
+        el.cameraDisableBtn.classList.remove('hidden');
+        el.cameraStatus.textContent = 'Camera and microphone ready. Recording starts when you tap Start Speaking.';
+      } catch (err) {
+        el.cameraStatus.textContent = err.name === 'NotAllowedError'
+          ? 'Camera/microphone permission was denied. Allow access in your browser settings and try again.'
+          : 'Could not start the camera. Check that no other app is using it, then try again.';
+      }
+    }
+
+    function disableCamera() {
+      if (isRunning && mediaRecorder?.state === 'recording') {
+        el.cameraStatus.textContent = 'Finish the current session before turning off the camera.';
+        return;
+      }
+      if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+      cameraStream = null;
+      el.cameraPreview.srcObject = null;
+      el.cameraPlaceholder.classList.remove('hidden');
+      el.cameraEnableBtn.classList.remove('hidden');
+      el.cameraDisableBtn.classList.add('hidden');
+      el.cameraStatus.textContent = 'Camera is off. No camera or microphone is being recorded.';
+    }
+
+    function beginVideoRecording() {
+      if (!cameraStream || !window.MediaRecorder) return;
+      try {
+        recordedChunks = [];
+        const preferred = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        const mimeType = preferred.find(type => MediaRecorder.isTypeSupported(type));
+        mediaRecorder = new MediaRecorder(cameraStream, mimeType ? { mimeType } : undefined);
+        mediaRecorder.ondataavailable = event => {
+          if (event.data && event.data.size) recordedChunks.push(event.data);
+        };
+        mediaRecorder.onstop = async () => {
+          if (!recordedChunks.length) return;
+          latestVideoBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+          await saveVideoLocally(latestVideoBlob);
+          if (latestVideoUrl) URL.revokeObjectURL(latestVideoUrl);
+          latestVideoUrl = URL.createObjectURL(latestVideoBlob);
+          el.recordedVideo.src = latestVideoUrl;
+          el.videoSizeLabel.textContent = `${(latestVideoBlob.size / (1024 * 1024)).toFixed(1)} MB · Stored in this browser on this device`;
+          el.videoResultPanel.classList.remove('hidden');
+          el.cameraStatus.textContent = 'Recording complete. Your clip is stored locally in this browser.';
+        };
+        mediaRecorder.start(1000);
+        el.cameraStatus.textContent = 'Recording your two-minute practice locally on this device.';
+      } catch (err) {
+        el.cameraStatus.textContent = 'Video recording is not supported by this browser. Your speaking timer and transcript will still work.';
+      }
+    }
+
+    function stopVideoRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+    }
+
+    async function restoreLocalVideo() {
+      try {
+        const db = await openVideoDb();
+        const blob = await new Promise((resolve, reject) => {
+          const request = db.transaction(VIDEO_STORE, 'readonly').objectStore(VIDEO_STORE).get('latest');
+          request.onsuccess = () => resolve(request.result || null);
+          request.onerror = () => reject(request.error);
+        });
+        db.close();
+        if (blob) {
+          latestVideoBlob = blob;
+          latestVideoUrl = URL.createObjectURL(blob);
+          el.recordedVideo.src = latestVideoUrl;
+          el.videoSizeLabel.textContent = `${(blob.size / (1024 * 1024)).toFixed(1)} MB · Stored in this browser on this device`;
+          el.videoResultPanel.classList.remove('hidden');
+          el.cameraStatus.textContent = 'A previously saved practice video is available in this browser.';
+        }
+      } catch (_) { /* IndexedDB may be unavailable in private browsing */ }
+    }
+
+    function downloadVideo() {
+      if (!latestVideoBlob) return;
+      const url = URL.createObjectURL(latestVideoBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `two-minute-word-${new Date().toISOString().slice(0,10)}.webm`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    async function deleteLocalVideo() {
+      if (latestVideoUrl) URL.revokeObjectURL(latestVideoUrl);
+      latestVideoUrl = null;
+      latestVideoBlob = null;
+      el.recordedVideo.removeAttribute('src');
+      el.recordedVideo.load();
+      el.videoResultPanel.classList.add('hidden');
+      try {
+        const db = await openVideoDb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(VIDEO_STORE, 'readwrite');
+          tx.objectStore(VIDEO_STORE).delete('latest');
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch (_) {}
+      showToast('Local practice video deleted from this browser.');
+    }
+
+    function startSession() {
+      if (isRunning) return;
+      isRunning = true;
+      isPaused = false;
+      if (!sessionStartTime) sessionStartTime = Date.now();
+      if (cameraStream) beginVideoRecording();
+
+      el.startBtn.classList.add('hidden');
+      el.pauseBtn.classList.remove('hidden');
+      el.finishBtn.classList.remove('hidden');
+      el.resetBtn.classList.remove('hidden');
+      el.manualCritiqueBar.classList.add('hidden');
+
+      el.studioStatus.textContent = 'Speaking';
+      el.studioStatus.classList.replace('text-stone-400', 'text-amber-700');
+      el.micPulseBg.classList.remove('hidden');
+      el.audioWave.classList.remove('hidden');
+      el.audioWave.classList.add('flex');
+
+      startListening();
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        if (secondsRemaining > 0) {
+          secondsRemaining--;
+          elapsedSeconds++;
+          updateTimerUI();
+          updateLiveMetrics();
+        }
+        if (secondsRemaining <= 0) {
+          finishAndAnalyze();
+        }
+      }, 1000);
+    }
+
+    function togglePause() {
+      if (!isRunning) return;
+      if (!isPaused) {
+        isPaused = true;
+        clearInterval(timerInterval);
+        stopListening();
+        if (mediaRecorder?.state === 'recording') { try { mediaRecorder.pause(); } catch (_) {} }
+        el.pauseBtnText.textContent = 'Resume';
+        el.studioStatus.textContent = 'Paused';
+        el.micPulseBg.classList.add('hidden');
+        el.audioWave.classList.add('hidden');
+        el.audioWave.classList.remove('flex');
+        updateTimerUI();
+      } else {
+        isPaused = false;
+        el.pauseBtnText.textContent = 'Pause';
+        el.studioStatus.textContent = 'Speaking';
+        el.micPulseBg.classList.remove('hidden');
+        el.audioWave.classList.remove('hidden');
+        el.audioWave.classList.add('flex');
+        startListening();
+        if (mediaRecorder?.state === 'paused') { try { mediaRecorder.resume(); } catch (_) {} }
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+          if (secondsRemaining > 0) {
+            secondsRemaining--;
+            elapsedSeconds++;
+            updateTimerUI();
+            updateLiveMetrics();
+          }
+          if (secondsRemaining <= 0) {
+            finishAndAnalyze();
+          }
+        }, 1000);
+      }
+    }
+
+    function resetStudio() {
+      clearInterval(timerInterval);
+      stopListening();
+      isRunning = false;
+      isPaused = false;
+      secondsRemaining = TOTAL_SECONDS;
+      elapsedSeconds = 0;
+      sessionStartTime = null;
+
+      el.transcriptInput.value = '';
+      el.startBtn.classList.remove('hidden');
+      el.pauseBtn.classList.add('hidden');
+      el.pauseBtnText.textContent = 'Pause';
+      el.finishBtn.classList.add('hidden');
+      el.resetBtn.classList.add('hidden');
+      el.manualCritiqueBar.classList.add('hidden');
+
+      el.studioStatus.textContent = 'Ready';
+      el.studioStatus.classList.replace('text-amber-700', 'text-stone-400');
+      el.micPulseBg.classList.add('hidden');
+      el.audioWave.classList.add('hidden');
+      el.audioWave.classList.remove('flex');
+
+      el.studioSection.classList.remove('hidden');
+      el.analyzingSection.classList.add('hidden');
+      el.critiqueSection.classList.add('hidden');
+
+      updateTimerUI();
+      updateLiveMetrics();
+    }
+
+    // =========================================================================
+    // 9. FILLER WORD DETECTION & AI SPEECH CRITIQUE
+    // =========================================================================
+    function analyzeFillerWords(text) {
+      const counts = {};
+      let total = 0;
+
+      // Sort multi-word fillers first so they match before single words
+      const sortedPatterns = [...FILLER_PATTERNS].sort((a, b) => b.length - a.length);
+      const regex = new RegExp(`\\b(${sortedPatterns.map(p => p.replace(/\s+/g, '\\s+')).join('|')})\\b`, 'gi');
+
+      const matches = text.match(regex) || [];
+      for (const m of matches) {
+        const key = m.toLowerCase().replace(/\s+/g, ' ');
+        counts[key] = (counts[key] || 0) + 1;
+        total++;
+      }
+
+      return { total, counts, regex };
+    }
+
+    function buildHighlightedTranscriptHtml(text) {
+      const { regex } = analyzeFillerWords(text);
+      const escaped = escapeHtml(text);
+      return escaped.replace(regex, (match) => {
+        return `<mark class="bg-amber-200/80 text-amber-950 px-1 py-0.5 rounded-md font-medium">${match}</mark>`;
+      });
+    }
+
+    async function finishAndAnalyze() {
+      clearInterval(timerInterval);
+      stopVideoRecording();
+      stopListening();
+      isRunning = false;
+      isPaused = false;
+
+      const transcript = el.transcriptInput.value.trim();
+      const wordCount = countWords(transcript);
+
+      if (wordCount < 5) {
+        showToast('Please speak or type at least a few sentences before requesting a critique.', 'warning');
+        el.startBtn.classList.remove('hidden');
+        el.pauseBtn.classList.add('hidden');
+        el.finishBtn.classList.add('hidden');
+        el.studioStatus.textContent = 'Ready';
+        el.micPulseBg.classList.add('hidden');
+        el.audioWave.classList.add('hidden');
+        el.audioWave.classList.remove('flex');
+        return;
+      }
+
+      // Estimate duration if user typed without running the timer
+      const durationSec = elapsedSeconds > 0 ? elapsedSeconds : Math.max(10, Math.round((wordCount / 130) * 60));
+      const wpm = Math.round((wordCount / Math.max(1, durationSec)) * 60);
+      const fillerAnalysis = analyzeFillerWords(transcript);
+
+      // Switch to Analyzing View
+      el.studioSection.classList.add('hidden');
+      el.critiqueSection.classList.add('hidden');
+      el.analyzingSection.classList.remove('hidden');
+
+      let critique = null;
+      try {
+        const systemPrompt = "You are an encouraging, sharp, world-class impromptu speaking coach. Evaluate the user's 2-minute impromptu speech honestly and constructively. Be specific—reference ideas or phrasing from their actual transcript.";
+        const userQuery = `
+Target Word: "${currentWordObj.word}" (${currentWordObj.def})
+Duration Spoken: ${formatTime(durationSec)} (${durationSec} seconds out of 120 seconds)
+Word Count: ${wordCount} words
+Speaking Pace: ${wpm} WPM (ideal conversational pace is 120-150 WPM)
+Detected Filler Words: ${fillerAnalysis.total} (${JSON.stringify(fillerAnalysis.counts)})
+
+Transcript:
+"""
+${transcript}
+"""
+
+Provide a structured critique with:
+- overallScore (0-100 integer)
+- summary (1-2 crisp, encouraging sentences)
+- whatYouDidWell (3 specific strengths)
+- whatYouAreLacking (3 specific gaps in structure, depth, clarity, pacing, or relevance)
+- whatNeedsToBeImproved (3 concrete, actionable steps for the next 2-minute session)
+        `.trim();
+
+        const payload = {
+          contents: [{ parts: [{ text: userQuery }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                overallScore: { type: "INTEGER" },
+                summary: { type: "STRING" },
+                whatYouDidWell: { type: "ARRAY", items: { type: "STRING" } },
+                whatYouAreLacking: { type: "ARRAY", items: { type: "STRING" } },
+                whatNeedsToBeImproved: { type: "ARRAY", items: { type: "STRING" } }
+              },
+              required: ["overallScore", "summary", "whatYouDidWell", "whatYouAreLacking", "whatNeedsToBeImproved"]
+            }
+          }
+        };
+
+        const result = await callGeminiWithRetry(payload, 3);
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Missing critique text');
+        critique = JSON.parse(text);
+      } catch (_) {
+        // Graceful local fallback critique if API is unreachable
+        critique = generateFallbackCritique(currentWordObj.word, durationSec, wordCount, wpm, fillerAnalysis);
+        showToast('Generated offline coaching report (AI service temporarily unavailable).', 'warning');
+      }
+
+      const sessionRecord = {
+        id: 'sess_' + Date.now(),
+        timestamp: new Date().toISOString(),
+        speakingDayKey: getSpeakingDayKey(),
+        word: currentWordObj.word,
+        isBonus: isBonusMode,
+        durationSeconds: durationSec,
+        wordCount,
+        wpm,
+        fillerCount: fillerAnalysis.total,
+        fillerCounts: fillerAnalysis.counts,
+        transcript,
+        critique
+      };
+
+      saveSession(sessionRecord);
+      renderCritique(sessionRecord);
+      updateStreakAndHistoryUI();
+    }
+
+    function generateFallbackCritique(word, durationSec, wordCount, wpm, fillerAnalysis) {
+      let score = 72;
+      if (durationSec >= 90) score += 8;
+      if (wpm >= 110 && wpm <= 160) score += 8;
+      if (fillerAnalysis.total <= 3) score += 6;
+      if (wordCount < 60) score -= 12;
+      score = Math.max(40, Math.min(96, score));
+
+      return {
+        overallScore: score,
+        summary: `You spoke for ${formatTime(durationSec)} on "${word}" at ${wpm} WPM. Great effort showing up and thinking on your feet!`,
+        whatYouDidWell: [
+          `Committed to speaking for ${formatTime(durationSec)} and produced ${wordCount} words.`,
+          wpm >= 110 && wpm <= 160 ? `Maintained a clear, conversational pace (${wpm} WPM).` : `Kept your ideas moving forward without freezing up.`,
+          fillerAnalysis.total <= 3 ? `Kept filler words very low (${fillerAnalysis.total} detected).` : `Built a complete spoken draft you can now refine.`
+        ],
+        whatYouAreLacking: [
+          durationSec < 90 ? `Finished ${120 - durationSec} seconds early—try stretching your ideas with a concrete personal story.` : `Could use sharper signposting between your opening, main example, and takeaway.`,
+          fillerAnalysis.total > 3 ? `Relied on ${fillerAnalysis.total} filler words while searching for the next thought.` : `Could vary vocal pacing more to emphasize key points.`,
+          `A memorable closing sentence that circles back directly to "${word}".`
+        ],
+        whatNeedsToBeImproved: [
+          `Use a simple 3-part frame next time: Define "${word}" in your own words → Share 1 real example → End with 1 takeaway.`,
+          `Replace filler words with a calm 1-second silent pause whenever you need to think.`,
+          `Aim for the full 2:00 mark at a steady 125–145 WPM.`
+        ]
+      };
+    }
+
+    function renderCritique(session) {
+      el.studioSection.classList.add('hidden');
+      el.analyzingSection.classList.add('hidden');
+      el.critiqueSection.classList.remove('hidden');
+
+      const c = session.critique;
+      el.critiqueScore.textContent = c.overallScore;
+      el.critiqueWordTag.textContent = session.word;
+      el.critiqueSummary.textContent = c.summary;
+
+      // Score color accent
+      el.critiqueScoreRing.className = "w-20 h-20 rounded-2xl text-white flex flex-col items-center justify-center shrink-0 shadow-sm " +
+        (c.overallScore >= 80 ? "bg-emerald-700" : c.overallScore >= 60 ? "bg-stone-900" : "bg-amber-700");
+
+      el.metricDuration.textContent = formatTime(session.durationSeconds);
+      el.metricWpm.innerHTML = `${session.wpm} <span class="text-xs font-normal text-stone-500">WPM</span>`;
+      el.metricWords.textContent = session.wordCount;
+      el.metricFillers.textContent = session.fillerCount;
+
+      const renderList = (items, bulletClass) => (items || []).map(item => `
+        <li class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${bulletClass}"></span>
+          <span>${escapeHtml(item)}</span>
+        </li>
+      `).join('');
+
+      el.critiqueWellList.innerHTML = renderList(c.whatYouDidWell, 'bg-emerald-500');
+      el.critiqueLackingList.innerHTML = renderList(c.whatYouAreLacking, 'bg-amber-500');
+      el.critiqueImproveList.innerHTML = renderList(c.whatNeedsToBeImproved, 'bg-indigo-500');
+
+      // Filler breakdown pills
+      const fillerEntries = Object.entries(session.fillerCounts || {}).sort((a, b) => b[1] - a[1]);
+      if (fillerEntries.length === 0) {
+        el.fillerBreakdownPills.innerHTML = `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-medium">Zero fillers detected!</span>`;
+      } else {
+        el.fillerBreakdownPills.innerHTML = fillerEntries.map(([word, count]) =>
+          `<span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/70 text-amber-900 text-xs font-medium">"${escapeHtml(word)}" &times; ${count}</span>`
+        ).join('');
+      }
+
+      el.highlightedTranscript.innerHTML = buildHighlightedTranscriptHtml(session.transcript);
+      el.critiqueSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // =========================================================================
+    // 10. PROGRESS, STREAK & HISTORY (localStorage)
+    // =========================================================================
+    function getSessions() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveSession(session) {
+      const sessions = getSessions();
+      sessions.unshift(session);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions.slice(0, 100)));
+    }
+
+    function deleteSession(id) {
+      const sessions = getSessions().filter(s => s.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      updateStreakAndHistoryUI();
+      renderHistoryList();
+      showToast('Session removed from history.', 'info');
+    }
+
+    function calculateStreak(sessions) {
+      const uniqueDays = new Set(sessions.map(s => s.speakingDayKey).filter(Boolean));
+      if (uniqueDays.size === 0) return 0;
+
+      let streak = 0;
+      const todayKey = getSpeakingDayKey();
+      const checkDate = getSpeakingDayDate();
+
+      // If user hasn't practiced today yet, check if streak is alive from yesterday
+      if (!uniqueDays.has(todayKey)) {
+        checkDate.setDate(checkDate.getDate() - 1);
+      }
+
+      while (true) {
+        const y = checkDate.getFullYear();
+        const m = String(checkDate.getMonth() + 1).padStart(2, '0');
+        const d = String(checkDate.getDate()).padStart(2, '0');
+        const key = `${y}-${m}-${d}`;
+        if (uniqueDays.has(key)) {
+          streak++;
+          checkDate.setDate(checkDate.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function updateStreakAndHistoryUI() {
+      const sessions = getSessions();
+      el.historyCount.textContent = sessions.length;
+      el.streakCount.textContent = calculateStreak(sessions);
+    }
+
+    function renderHistoryList() {
+      const sessions = getSessions();
+      if (sessions.length === 0) {
+        el.historyList.innerHTML = `
+          <div class="text-center py-12 px-4">
+            <p class="font-serif text-lg text-stone-700">No sessions yet</p>
+            <p class="text-xs text-stone-500 mt-1">Complete your first 2-minute speech to start building your streak and history.</p>
+          </div>
+        `;
+        return;
+      }
+
+      el.historyList.innerHTML = sessions.map(s => {
+        const dateStr = new Date(s.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="bg-white rounded-2xl border border-stone-200/80 p-4 hover:border-stone-300 transition group">
+            <div class="flex items-start justify-between gap-3">
+              <button type="button" data-view-id="${s.id}" class="text-left flex-1 cursor-pointer">
+                <div class="flex items-center gap-2">
+                  <span class="font-serif text-lg font-semibold text-stone-900">${escapeHtml(s.word)}</span>
+                  ${s.isBonus ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold uppercase">Bonus</span>' : ''}
+                </div>
+                <p class="text-xs text-stone-500 mt-0.5">${dateStr} &bull; ${formatTime(s.durationSeconds)} &bull; ${s.wpm} WPM</p>
+              </button>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-xl bg-stone-900 text-white text-xs font-bold">${s.critique?.overallScore ?? '--'}</span>
+                <button type="button" data-delete-id="${s.id}" class="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer" title="Delete session">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Attach click listeners
+      el.historyList.querySelectorAll('[data-view-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-view-id');
+          const found = getSessions().find(x => x.id === id);
+          if (found) {
+            closeHistoryModal();
+            renderCritique(found);
+          }
+        });
+      });
+
+      el.historyList.querySelectorAll('[data-delete-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteSession(btn.getAttribute('data-delete-id'));
+        });
+      });
+    }
+
+    function openHistoryModal() {
+      renderHistoryList();
+      el.historyModal.classList.remove('hidden');
+    }
+
+    function closeHistoryModal() {
+      el.historyModal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    el.cameraEnableBtn.addEventListener('click', enableCamera);
+    el.cameraDisableBtn.addEventListener('click', disableCamera);
+    el.downloadVideoBtn.addEventListener('click', downloadVideo);
+    el.deleteVideoBtn.addEventListener('click', deleteLocalVideo);
+    el.startBtn.addEventListener('click', startSession);
+    el.pauseBtn.addEventListener('click', togglePause);
+    el.finishBtn.addEventListener('click', finishAndAnalyze);
+    el.resetBtn.addEventListener('click', resetStudio);
+    el.manualCritiqueBtn.addEventListener('click', finishAndAnalyze);
+    el.practiceAgainBtn.addEventListener('click', resetStudio);
+    el.transcriptInput.addEventListener('input', updateLiveMetrics);
+
+    el.bonusWordBtn.addEventListener('click', fetchBonusWord);
+    el.backToDailyBtn.addEventListener('click', () => {
+      loadDailyWord();
+      resetStudio();
+    });
+
+    el.reminderBtn.addEventListener('click', toggleReminder);
+    el.historyBtn.addEventListener('click', openHistoryModal);
+    el.closeHistoryBtn.addEventListener('click', closeHistoryModal);
+    el.historyBackdrop.addEventListener('click', closeHistoryModal);
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      }
+      el.timerCircle.style.strokeDasharray = CIRCLE_CIRCUMFERENCE;
+      loadDailyWord();
+      setupSpeechRecognition();
+      restoreLocalVideo();
+      updateTimerUI();
+      updateReminderUI();
+      updateStreakAndHistoryUI();
+      updateCountdownAndRollover();
+      setInterval(updateCountdownAndRollover, 1000);
+    });
+  </script>
+</body>
+</html>
